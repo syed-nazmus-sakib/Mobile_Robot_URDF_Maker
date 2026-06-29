@@ -81,7 +81,7 @@ class SensorCard(QGroupBox):
         icon = 'Lidar' if self._type == 'lidar' else 'Camera'
         hdr_lbl = QLabel(f'<b>{icon}</b>')
         hdr_lbl.setStyleSheet('font-size: 9pt;')
-        del_btn = QPushButton('×')
+        del_btn = QPushButton('X')
         del_btn.setFixedSize(22, 22)
         del_btn.setStyleSheet(
             'QPushButton { border: none; color: white; font-weight: bold; font-size: 13pt; }'

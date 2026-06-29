@@ -1,4 +1,5 @@
 import os
+import platform
 import subprocess
 from string import Template
 import logging
@@ -40,7 +41,10 @@ def render_template(template_path, params):
 def generate_urdf(xacro_file):
     """Run xacro on xacro_file and return the resulting URDF string."""
     try:
-        result = subprocess.run(['xacro', xacro_file],
+        cmd = ['xacro', xacro_file]
+        if platform.system() == 'Darwin':
+            cmd.append('gz_ros2_control_plugin_filename:=libgz_ros2_control-system.dylib')
+        result = subprocess.run(cmd,
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE,
                                 check=True,

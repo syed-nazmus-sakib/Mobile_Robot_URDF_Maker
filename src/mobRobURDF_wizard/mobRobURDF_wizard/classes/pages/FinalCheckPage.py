@@ -71,7 +71,7 @@ class FinalCheckPage(QWizardPage):
         self._status.setStyleSheet("font-size: 9pt; color: #7F8C8D;")
         toolbar.addWidget(self._status, 1)
 
-        revert_btn = QPushButton("↺  Revert Changes")
+        revert_btn = QPushButton("Revert Changes")
         revert_btn.setMinimumHeight(34)
         revert_btn.setMinimumWidth(140)
         revert_btn.setToolTip("Discard manual edits and restore the generated URDF")
@@ -108,7 +108,7 @@ class FinalCheckPage(QWizardPage):
         self._text.setReadOnly(False)
         self._text.setLineWrapMode(QTextEdit.NoWrap)
         self._text.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self._text.setFont(QFont("Monospace", 10))
+        self._text.setFont(QFont("Menlo" if __import__("sys").platform == "darwin" else "Monospace", 10))
         self._text.setStyleSheet("""
             QTextEdit {
                 background-color: #1E1E1E;

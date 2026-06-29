@@ -1,16 +1,106 @@
 import math
-from OpenGL.GL import *
-from OpenGL.GLUT import *
-from OpenGL.GLU import *
-import numpy as np
-from PyQt5.QtOpenGL import QGLWidget
-from PyQt5.QtCore import Qt
 import logging
 
+import numpy as np
+from PyQt5.QtWidgets import QOpenGLWidget
+from PyQt5.QtCore import Qt
 
-class OpenGLWidget(QGLWidget):
+_GL = None
+_GLU = None
+_QUADRIC = None
+
+
+def _gl():
+    global _GL
+    if _GL is None:
+        from OpenGL.GL import (
+            GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST,
+            GL_MODELVIEW, GL_PROJECTION, GL_QUADS,
+            glBegin, glClear, glClearColor, glColor3f, glEnable,
+            glEnd, glLoadIdentity, glMatrixMode, glMultMatrixf,
+            glNormal3f, glPopMatrix, glPushMatrix, glRotatef, glScalef,
+            glTranslatef, glVertex3f, glViewport,
+        )
+        _GL = {
+            'GL_COLOR_BUFFER_BIT': GL_COLOR_BUFFER_BIT,
+            'GL_DEPTH_BUFFER_BIT': GL_DEPTH_BUFFER_BIT,
+            'GL_DEPTH_TEST': GL_DEPTH_TEST,
+            'GL_MODELVIEW': GL_MODELVIEW,
+            'GL_PROJECTION': GL_PROJECTION,
+            'GL_QUADS': GL_QUADS,
+            'glBegin': glBegin,
+            'glClear': glClear,
+            'glClearColor': glClearColor,
+            'glColor3f': glColor3f,
+            'glEnable': glEnable,
+            'glEnd': glEnd,
+            'glLoadIdentity': glLoadIdentity,
+            'glMatrixMode': glMatrixMode,
+            'glMultMatrixf': glMultMatrixf,
+            'glNormal3f': glNormal3f,
+            'glPopMatrix': glPopMatrix,
+            'glPushMatrix': glPushMatrix,
+            'glRotatef': glRotatef,
+            'glScalef': glScalef,
+            'glTranslatef': glTranslatef,
+            'glVertex3f': glVertex3f,
+            'glViewport': glViewport,
+        }
+    return _GL
+
+
+def _glu():
+    global _GLU
+    if _GLU is None:
+        from OpenGL.GLU import (
+            gluCylinder, gluDeleteQuadric, gluDisk, gluNewQuadric,
+            gluPerspective, gluQuadricNormals, gluSphere,
+            GLU_SMOOTH,
+        )
+        _GLU = {
+            'gluCylinder': gluCylinder,
+            'gluDeleteQuadric': gluDeleteQuadric,
+            'gluDisk': gluDisk,
+            'gluNewQuadric': gluNewQuadric,
+            'gluPerspective': gluPerspective,
+            'gluQuadricNormals': gluQuadricNormals,
+            'gluSphere': gluSphere,
+            'GLU_SMOOTH': GLU_SMOOTH,
+        }
+    return _GLU
+
+
+def _quadric():
+    global _QUADRIC
+    if _QUADRIC is None:
+        glu = _glu()
+        _QUADRIC = glu['gluNewQuadric']()
+        glu['gluQuadricNormals'](_QUADRIC, glu['GLU_SMOOTH'])
+    return _QUADRIC
+
+
+def _draw_unit_cube():
+    gl = _gl()
+    s = 0.5
+    faces = (
+        ((0, 0, 1),  (-s, -s, s), (s, -s, s), (s, s, s), (-s, s, s)),
+        ((0, 0, -1), (s, -s, -s), (-s, -s, -s), (-s, s, -s), (s, s, -s)),
+        ((0, 1, 0),  (-s, s, -s), (-s, s, s), (s, s, s), (s, s, -s)),
+        ((0, -1, 0), (s, -s, -s), (s, -s, s), (-s, -s, s), (-s, -s, -s)),
+        ((1, 0, 0),  (s, -s, -s), (s, s, -s), (s, s, s), (s, -s, s)),
+        ((-1, 0, 0), (-s, -s, s), (-s, s, s), (-s, s, -s), (-s, -s, -s)),
+    )
+    gl['glBegin'](gl['GL_QUADS'])
+    for normal, *verts in faces:
+        gl['glNormal3f'](*normal)
+        for v in verts:
+            gl['glVertex3f'](*v)
+    gl['glEnd']()
+
+
+class OpenGLWidget(QOpenGLWidget):
     def __init__(self, parent=None):
-        super(OpenGLWidget, self).__init__(parent)
+        super().__init__(parent)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setMouseTracking(True)
         self.zoom = -5
@@ -26,29 +116,36 @@ class OpenGLWidget(QGLWidget):
         self.sensors = []
 
     def initializeGL(self):
-        glEnable(GL_DEPTH_TEST)
-        glClearColor(0.957, 0.965, 0.976, 1.0)
+        gl = _gl()
+        gl['glEnable'](gl['GL_DEPTH_TEST'])
+        gl['glClearColor'](0.957, 0.965, 0.976, 1.0)
+        _quadric()
 
     def resizeGL(self, w, h):
-        glViewport(0, 0, w, h)
-        glMatrixMode(GL_PROJECTION)
-        glLoadIdentity()
-        gluPerspective(45, w / h if h != 0 else 1, 0.1, 100.0)
-        glMatrixMode(GL_MODELVIEW)
+        gl = _gl()
+        glu = _glu()
+        gl['glViewport'](0, 0, w, h)
+        gl['glMatrixMode'](gl['GL_PROJECTION'])
+        gl['glLoadIdentity']()
+        glu['gluPerspective'](45, w / h if h != 0 else 1, 0.1, 100.0)
+        gl['glMatrixMode'](gl['GL_MODELVIEW'])
 
     def paintGL(self):
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
-        glLoadIdentity()
-        glTranslatef(0.0, 0.0, self.zoom)
-        glMultMatrixf(self.rotation.T)
+        gl = _gl()
+        glu = _glu()
+        q = _quadric()
+        gl['glClear'](gl['GL_COLOR_BUFFER_BIT'] | gl['GL_DEPTH_BUFFER_BIT'])
+        gl['glLoadIdentity']()
+        gl['glTranslatef'](0.0, 0.0, self.zoom)
+        gl['glMultMatrixf'](self.rotation.T)
 
-        glPushMatrix()
-        glColor3f(*self.chassis_color)
-        glScalef(self.L, self.W, self.H)
-        glutSolidCube(1.0)
-        glPopMatrix()
+        gl['glPushMatrix']()
+        gl['glColor3f'](*self.chassis_color)
+        gl['glScalef'](self.L, self.W, self.H)
+        _draw_unit_cube()
+        gl['glPopMatrix']()
 
-        glColor3f(*self.wheel_color)
+        gl['glColor3f'](*self.wheel_color)
         if self.robot_type == "4_wheeled":
             wheel_positions = [
                 ( self.L / 2 - self.wheel_radius / 1.5,  self.W / 2 + self.wheel_width / 2, -self.H / 2),
@@ -57,12 +154,7 @@ class OpenGLWidget(QGLWidget):
                 (-self.L / 2 + self.wheel_radius / 1.5, -self.W / 2 - self.wheel_width / 2, -self.H / 2),
             ]
             for pos in wheel_positions:
-                glPushMatrix()
-                glTranslatef(*pos)
-                glRotatef(90, 1, 0, 0)
-                glTranslatef(0, 0, -self.wheel_width / 2)
-                glutSolidCylinder(self.wheel_radius, self.wheel_width, 20, 20)
-                glPopMatrix()
+                self._draw_wheel(glu, q, pos, self.wheel_radius, self.wheel_width)
 
         elif self.robot_type == "3_wheeled":
             wheel_positions = [
@@ -71,46 +163,48 @@ class OpenGLWidget(QGLWidget):
                 (-self.L / 2 + self.wheel_radius / 1.5, -self.W / 2 - self.wheel_width / 2, -self.H / 2),
             ]
             for pos in wheel_positions:
-                glPushMatrix()
-                glTranslatef(*pos)
-                glRotatef(90, 1, 0, 0)
-                glTranslatef(0, 0, -self.wheel_width / 2)
-                glutSolidCylinder(self.wheel_radius, self.wheel_width, 20, 20)
-                glPopMatrix()
+                self._draw_wheel(glu, q, pos, self.wheel_radius, self.wheel_width)
 
         elif self.robot_type == "2_wheeled_caster":
             for pos in [
                 (-self.L / 4,  self.W / 2 + self.wheel_width / 2, -self.H / 2),
                 (-self.L / 4, -self.W / 2 - self.wheel_width / 2, -self.H / 2),
             ]:
-                glPushMatrix()
-                glTranslatef(*pos)
-                glRotatef(90, 1, 0, 0)
-                glTranslatef(0, 0, -self.wheel_width / 2)
-                glutSolidCylinder(self.wheel_radius, self.wheel_width, 20, 20)
-                glPopMatrix()
-            glPushMatrix()
-            glTranslatef(self.L / 2 - self.wheel_radius, 0, -self.H / 2)
-            glutSolidSphere(self.wheel_radius, 20, 20)
-            glPopMatrix()
+                self._draw_wheel(glu, q, pos, self.wheel_radius, self.wheel_width)
+            gl['glPushMatrix']()
+            gl['glTranslatef'](self.L / 2 - self.wheel_radius, 0, -self.H / 2)
+            glu['gluSphere'](q, self.wheel_radius, 20, 20)
+            gl['glPopMatrix']()
 
         for s in self.sensors:
             color = self._sensor_gl_color(s)
-            glColor3f(*color)
-            glPushMatrix()
-            glTranslatef(s.x, s.y, s.z)
-            # RPY applied in OpenGL order: yaw (Z) → pitch (Y) → roll (X)
-            glRotatef(math.degrees(s.yaw),   0, 0, 1)
-            glRotatef(math.degrees(s.pitch), 0, 1, 0)
-            glRotatef(math.degrees(s.roll),  1, 0, 0)
+            gl['glColor3f'](*color)
+            gl['glPushMatrix']()
+            gl['glTranslatef'](s.x, s.y, s.z)
+            gl['glRotatef'](math.degrees(s.yaw),   0, 0, 1)
+            gl['glRotatef'](math.degrees(s.pitch), 0, 1, 0)
+            gl['glRotatef'](math.degrees(s.roll),  1, 0, 0)
             if s.sensor_type == 'lidar':
-                # glutSolidCylinder draws z=0→length, not centered; shift so midpoint matches URDF origin
-                glTranslatef(0, 0, -s.length / 2)
-                glutSolidCylinder(s.radius, s.length, 20, 20)
+                gl['glTranslatef'](0, 0, -s.length / 2)
+                glu['gluCylinder'](q, s.radius, s.radius, s.length, 20, 20)
             else:
-                glScalef(s.cam_depth, s.cam_width, s.cam_height)
-                glutSolidCube(1.0)
-            glPopMatrix()
+                gl['glScalef'](s.cam_depth, s.cam_width, s.cam_height)
+                _draw_unit_cube()
+            gl['glPopMatrix']()
+
+    @staticmethod
+    def _draw_wheel(glu, q, pos, radius, width):
+        gl = _gl()
+        gl['glPushMatrix']()
+        gl['glTranslatef'](*pos)
+        gl['glRotatef'](90, 1, 0, 0)
+        gl['glTranslatef'](0, 0, -width / 2)
+        glu['gluCylinder'](q, radius, radius, width, 20, 20)
+        glu['gluDisk'](q, 0, radius, 20, 1)
+        gl['glTranslatef'](0, 0, width)
+        gl['glRotatef'](180, 1, 0, 0)
+        glu['gluDisk'](q, 0, radius, 20, 1)
+        gl['glPopMatrix']()
 
     _COLOR_MAP = {
         'Gray':      (0.50, 0.50, 0.50),

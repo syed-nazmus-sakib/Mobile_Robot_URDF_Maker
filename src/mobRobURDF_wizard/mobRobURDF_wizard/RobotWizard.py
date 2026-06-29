@@ -2,28 +2,14 @@
 
 import sys
 import logging
+import platform
 from PyQt5.QtWidgets import (QVBoxLayout, QWidget, QApplication, QWizard, QListWidget, QLabel)
 from PyQt5.QtGui import QFont
 from PyQt5.QtCore import Qt
-from OpenGL.GLUT import glutInit
 
-try:
-    from mobRobURDF_wizard.classes.pages.WelcomePage import WelcomePage
-    from mobRobURDF_wizard.classes.pages.StartSessionPage import StartSessionPage
-    from mobRobURDF_wizard.classes.pages.RobotTypeSelectionPage import RobotTypeSelectionPage
-    from mobRobURDF_wizard.classes.pages.ControlConfigurationPage import ControlConfigurationPage
-    from mobRobURDF_wizard.classes.pages.ConfigurationPage import ConfigurationPage
-    from mobRobURDF_wizard.classes.pages.ControllerTunerPage import ControllerTunerPage
-    from mobRobURDF_wizard.classes.pages.FinalCheckPage import FinalCheckPage
-    from mobRobURDF_wizard.classes.pages.TeleoperationPage import TeleoperationPage
-    from mobRobURDF_wizard.classes.pages.FutureFeaturesPage import FutureFeaturesPage
-    from mobRobURDF_wizard.classes.URDFManager import URDFManager
-    from mobRobURDF_wizard.utils.style import (
-        APP_STYLESHEET, SIDEBAR_BG, SIDEBAR_QSS, SIDEBAR_HEADER_QSS, SIDEBAR_FOOTER_QSS,
-    )
-except ImportError as e:
-    print(f"Error importing modules: {e}")
-    sys.exit(1)
+from mobRobURDF_wizard.utils.style import (
+    APP_STYLESHEET, SIDEBAR_BG, SIDEBAR_QSS, SIDEBAR_HEADER_QSS, SIDEBAR_FOOTER_QSS,
+)
 
 _NAV_LABELS = ["Welcome", "Start Project", "Select Robot Type", "Select Controller",
                "Configure Parameters", "Tune Controller", "Final Check",
@@ -41,6 +27,21 @@ class RobotWizard(QWizard):
         self.setWizardStyle(QWizard.ModernStyle)
         self.resize(1600, 860)
         self.setMinimumSize(1000, 600)
+
+        try:
+            from mobRobURDF_wizard.classes.URDFManager import URDFManager
+            from mobRobURDF_wizard.classes.pages.WelcomePage import WelcomePage
+            from mobRobURDF_wizard.classes.pages.StartSessionPage import StartSessionPage
+            from mobRobURDF_wizard.classes.pages.RobotTypeSelectionPage import RobotTypeSelectionPage
+            from mobRobURDF_wizard.classes.pages.ControlConfigurationPage import ControlConfigurationPage
+            from mobRobURDF_wizard.classes.pages.ConfigurationPage import ConfigurationPage
+            from mobRobURDF_wizard.classes.pages.ControllerTunerPage import ControllerTunerPage
+            from mobRobURDF_wizard.classes.pages.FinalCheckPage import FinalCheckPage
+            from mobRobURDF_wizard.classes.pages.TeleoperationPage import TeleoperationPage
+            from mobRobURDF_wizard.classes.pages.FutureFeaturesPage import FutureFeaturesPage
+        except ImportError as e:
+            print(f"Error importing modules: {e}")
+            raise
 
         try:
             self.urdf_manager = URDFManager()
@@ -99,7 +100,8 @@ class RobotWizard(QWizard):
             raise
 
         self.currentIdChanged.connect(self.update_navigation)
-        self.showMaximized()
+        if platform.system() != 'Darwin':
+            self.showMaximized()
 
     def adjustSize(self):
         # suppress Qt's auto-resize so page transitions don't jump the window
@@ -183,7 +185,17 @@ class RobotWizard(QWizard):
 
 
 def main():
-    glutInit(sys.argv)
+    if platform.system() == 'Darwin':
+        import os
+        from PyQt5.QtGui import QSurfaceFormat
+        os.environ.setdefault('QT_MAC_WANTS_LAYER', '1')
+        fmt = QSurfaceFormat()
+        fmt.setDepthBufferSize(24)
+        fmt.setStencilBufferSize(8)
+        fmt.setVersion(2, 1)
+        fmt.setProfile(QSurfaceFormat.CompatibilityProfile)
+        QSurfaceFormat.setDefaultFormat(fmt)
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
     app = QApplication(sys.argv)
     app.setFont(QFont("Arial", 11))

@@ -5,7 +5,6 @@ from PyQt5.QtWidgets import (QWizardPage, QVBoxLayout, QHBoxLayout, QFormLayout,
                              QMessageBox, QSizePolicy, QPushButton)
 from PyQt5.QtCore import pyqtSignal, Qt
 from ament_index_python.packages import get_package_share_directory
-from mobRobURDF_wizard.classes.OpenGLWidget import OpenGLWidget
 from mobRobURDF_wizard.classes.responsive_widgets import WrapButton, ButtonRow
 from mobRobURDF_wizard.classes.SensorEditor import SensorCard
 from mobRobURDF_wizard.classes.sensor_config import (
@@ -82,12 +81,31 @@ class ConfigurationPage(QWizardPage):
         self.saveButton.clicked.connect(self.saveURDF)
         left_layout.addWidget(self.saveButton)
 
-        self.glWidget = OpenGLWidget()
-        self.glWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.modelUpdated.connect(self.glWidget.updateRobotModel)
+        self._gl_widget = None
+        self._gl_placeholder = QWidget()
+        self._gl_placeholder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
         main_layout.addWidget(self.left_widget)
-        main_layout.addWidget(self.glWidget, 1)
+        main_layout.addWidget(self._gl_placeholder, 1)
+
+    def _ensure_gl_widget(self):
+        if self._gl_widget is not None:
+            return self._gl_widget
+        from mobRobURDF_wizard.classes.OpenGLWidget import OpenGLWidget
+        self._gl_widget = OpenGLWidget()
+        self._gl_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.modelUpdated.connect(self._gl_widget.updateRobotModel)
+        layout = self.layout()
+        idx = layout.indexOf(self._gl_placeholder)
+        layout.removeWidget(self._gl_placeholder)
+        self._gl_placeholder.deleteLater()
+        self._gl_placeholder = None
+        layout.insertWidget(idx, self._gl_widget, 1)
+        return self._gl_widget
+
+    @property
+    def glWidget(self):
+        return self._ensure_gl_widget()
 
     def _group(self, title):
         box = QGroupBox(title)
@@ -119,6 +137,7 @@ class ConfigurationPage(QWizardPage):
         return combo
 
     def initializePage(self):
+        self._ensure_gl_widget()
         pending = getattr(self.urdf_manager, 'pending_restore', None)
         if pending:
             self._restore_from_session(pending)

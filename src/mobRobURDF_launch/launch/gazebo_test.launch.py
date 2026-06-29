@@ -7,6 +7,14 @@ from ament_index_python.packages import get_package_share_directory
 from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from mobRobURDF_launch.ros_compat import uses_stamped_twist
+from mobRobURDF_launch.gazebo_launch_utils import (
+    gz_sim_include,
+    gz_gui_process,
+    gz_gui_arg,
+    delay_for_gazebo,
+    gz_ros2_control_env_actions,
+    process_robot_xacro,
+)
 import os
 
 
@@ -60,7 +68,7 @@ def generate_launch_description():
     gazebo_config = os.path.join(get_package_share_directory('mobRobURDF_gazebo'), 'config')
 
     urdf_path = os.path.join(description_share, 'urdf', 'mobRob.urdf.xacro')
-    processed_urdf = xacro.process_file(urdf_path).toxml()
+    processed_urdf = process_robot_xacro(urdf_path)
 
     controller_name = read_selected_controller(description_share)
 
@@ -97,18 +105,8 @@ def generate_launch_description():
         'gz_version', default_value='8',
         description='Gazebo Sim major version (8 = Harmonic, 6 = Fortress)')
 
-    gazebo = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource([os.path.join(
-            get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')]),
-        launch_arguments={
-            'gz_version': gz_version,
-            'gz_args': ['-r -v4 ', world],
-            'on_exit_shutdown': 'true',
-            'extra_gz_args': '--ros-args --params-file ' + os.path.join(
-                get_package_share_directory('mobRobURDF_gazebo'), 'config', 'use_sim_time.yaml'
-            )
-        }.items()
-    )
+    gazebo = gz_sim_include(world, gz_version, on_exit_shutdown='true')
+    gazebo_gui = gz_gui_process(gz_version)
 
     node_robot_state_publisher = Node(
         package='robot_state_publisher',
@@ -118,27 +116,27 @@ def generate_launch_description():
         parameters=[{'robot_description': processed_urdf, 'use_sim_time': True}]
     )
 
-    spawn_entity = Node(
+    spawn_entity = delay_for_gazebo(Node(
         package='ros_gz_sim',
         executable='create',
         arguments=['-topic', 'robot_description', '-name', 'mobRobURDF', '-z', '0.1'],
         output='screen',
         parameters=[{'use_sim_time': True}]
-    )
+    ))
 
-    controllers = Node(
+    controllers = delay_for_gazebo(Node(
         package='controller_manager',
         executable='spawner',
         arguments=[controller_name],
         parameters=[{'use_sim_time': True}]
-    )
+    ), extra_delay=2.0)
 
-    joint_state_broadcaster = Node(
+    joint_state_broadcaster = delay_for_gazebo(Node(
         package='controller_manager',
         executable='spawner',
         arguments=['joint_state_broadcaster'],
         parameters=[{'use_sim_time': True}]
-    )
+    ), extra_delay=2.0)
 
     ros_gz_bridge = Node(
         package='ros_gz_bridge',
@@ -172,18 +170,21 @@ def generate_launch_description():
         parameters=[{'controller_name': controller_name, 'use_sim_time': True}]
     )
 
-    return LaunchDescription(
-        gz_plugin_path_actions + [
-            node_robot_state_publisher,
-            world_arg,
-            gz_version_arg,
-            gazebo,
-            spawn_entity,
-            controllers,
-            joint_state_broadcaster,
-            ros_gz_bridge,
-            ros_gz_image_bridge,
-            rviz,
-            cmd_vel_relay,
-        ]
-    )
+    launch_items = gz_plugin_path_actions + gz_ros2_control_env_actions() + [
+        node_robot_state_publisher,
+        world_arg,
+        gz_version_arg,
+        gz_gui_arg(),
+        gazebo,
+        spawn_entity,
+        controllers,
+        joint_state_broadcaster,
+        ros_gz_bridge,
+        ros_gz_image_bridge,
+        rviz,
+        cmd_vel_relay,
+    ]
+    if gazebo_gui is not None:
+        launch_items.insert(launch_items.index(gazebo) + 1, gazebo_gui)
+
+    return LaunchDescription(launch_items)

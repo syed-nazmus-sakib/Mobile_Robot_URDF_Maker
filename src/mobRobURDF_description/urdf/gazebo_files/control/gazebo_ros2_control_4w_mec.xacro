@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+    <xacro:include filename="$(find mobRobURDF_description)/urdf/gazebo_files/gazebo_plugin_lib.xacro"/>
+
     <ros2_control name="GazeboSystem" type="system">
         <hardware>
             <plugin>${hardware_plugin}</plugin>
@@ -48,7 +50,7 @@
 
     <xacro:if value="${use_gazebo_sim}">
         <gazebo>
-            <plugin name="gz_ros2_control::GazeboSimROS2ControlPlugin" filename="libgz_ros2_control-system.so">
+            <plugin name="gz_ros2_control::GazeboSimROS2ControlPlugin" filename="${gz_ros2_control_plugin_filename}">
                 <parameters>$(find mobRobURDF_control)/config/drive/gazebo_controller_mecDrive.yaml</parameters>
                 <ros>
                     <!-- mecanum_drive_controller publishes to ~/tf_odometry and ~/odometry,

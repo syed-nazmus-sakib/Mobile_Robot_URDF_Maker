@@ -59,7 +59,7 @@ class StartSessionPage(QWizardPage):
         row.setSpacing(32)
 
         self._new_btn = QPushButton(
-            "➕  Start New Project\n\n"
+            "Start New Project\n\n"
             "Begin fresh with a new\nrobot configuration"
         )
         self._new_btn.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -67,7 +67,7 @@ class StartSessionPage(QWizardPage):
         row.addWidget(self._new_btn)
 
         self._load_btn = QPushButton(
-            "📂  Load Saved Session\n\n"
+            "Load Saved Session\n\n"
             "Resume exactly where\nyou left off"
         )
         self._load_btn.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)

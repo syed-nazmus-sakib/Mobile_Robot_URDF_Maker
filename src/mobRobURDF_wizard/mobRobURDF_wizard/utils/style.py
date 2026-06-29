@@ -1,5 +1,7 @@
 """All colour constants and stylesheets for the wizard — applied once at app startup."""
 
+import sys
+
 # ── Palette ──────────────────────────────────────────────────────────────────
 BG_PAGE = "#F4F6F9"    # light page background
 BG_WHITE = "#FFFFFF"   # input / list / card background
@@ -17,6 +19,8 @@ SIDEBAR_HEADER_BG = "#152330"
 SIDEBAR_TEXT = "#8FA8C0"
 SIDEBAR_HOVER = "#2D4057"
 
+
+_MONO_FONT = '"Menlo", "Courier New", monospace' if sys.platform == 'darwin' else '"Courier New", monospace'
 
 # ── Global application stylesheet ────────────────────────────────────────────
 APP_STYLESHEET = """
@@ -145,7 +149,7 @@ QTextEdit {
     border: 1.5px solid #C8D0DA;
     border-radius: 4px;
     padding: 6px;
-    font-family: "DejaVu Sans Mono", "Courier New", monospace;
+    font-family: __MONO_FONT__;
     font-size: 9.5pt;
     selection-background-color: #4A90E2;
     selection-color: #FFFFFF;
@@ -215,7 +219,7 @@ QFrame[frameShape="5"] { color: #D5D8DC; }
 /* ── MessageBox ── */
 QMessageBox { background-color: #FFFFFF; }
 QMessageBox QLabel { font-size: 11pt; }
-"""
+""".replace("__MONO_FONT__", _MONO_FONT)
 
 
 # ── Sidebar stylesheet ───────────────────────────────────────────────────────

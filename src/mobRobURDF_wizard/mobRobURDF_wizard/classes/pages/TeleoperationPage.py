@@ -189,7 +189,7 @@ class TeleoperationPage(QWizardPage):
         vbox.addLayout(center)
 
         # strafe toggle — only enabled for mecanum
-        self._strafe_btn = QPushButton("⇔  Strafe Mode")
+        self._strafe_btn = QPushButton("Strafe Mode")
         self._strafe_btn.setMinimumHeight(36)
         self._strafe_btn.setCheckable(True)
         self._strafe_btn.setChecked(False)
@@ -237,16 +237,16 @@ class TeleoperationPage(QWizardPage):
             b.setStyleSheet(_DPAD_DIAG_QSS)
             return b
 
-        self._btn_fwd  = cardinal("▲")
-        self._btn_bwd  = cardinal("▼")
-        self._btn_left = cardinal("◄")
-        self._btn_rgt  = cardinal("►")
-        self._btn_stop = cardinal("■", stop=True)
+        self._btn_fwd  = cardinal("FWD")
+        self._btn_bwd  = cardinal("BWD")
+        self._btn_left = cardinal("LFT")
+        self._btn_rgt  = cardinal("RGT")
+        self._btn_stop = cardinal("STOP", stop=True)
 
-        self._btn_fl = diagonal("Q\n↖")
-        self._btn_fr = diagonal("E\n↗")
-        self._btn_bl = diagonal("Z\n↙")
-        self._btn_br = diagonal("C\n↘")
+        self._btn_fl = diagonal("Q\nFL")
+        self._btn_fr = diagonal("E\nFR")
+        self._btn_bl = diagonal("Z\nBL")
+        self._btn_br = diagonal("C\nBR")
 
         # held buttons add their tag to _btn_dirs and immediately publish (no wait for timer)
         for b, d in (
